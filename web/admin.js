@@ -73,6 +73,7 @@
       "Ref Ledger logs",
       "Search, export, and manage Ref Ledger structured logs.",
     ],
+    faq: ["Ask Ref Ledger FAQ", "Publish a help article for the Ref Ledger website and mobile app."],
     announcements: [
       "Announcements",
       "Publish and manage notices for everyone, a user, or one session.",
@@ -2081,6 +2082,32 @@
       renderRoles();
     }
   };
+  $("faqForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $("faqPublish");
+    const status = $("faqStatus");
+    if (button.disabled) return;
+    const question = form.elements.question.value.trim();
+    const answer = form.elements.answer.value.trim();
+    if (!question || !answer) {
+      status.textContent = "Enter a question and answer.";
+      return;
+    }
+    const keywords = form.elements.keywords.value.split(",").map((item) => item.trim()).filter(Boolean);
+    button.disabled = true;
+    status.textContent = "Publishing FAQ…";
+    try {
+      const data = await post("api/admin/faq", { question, answer, keywords }, undefined, true);
+      if (!data.id) throw Error("Publication could not be confirmed.");
+      form.reset();
+      status.textContent = data.message || "FAQ published.";
+    } catch (error) {
+      status.textContent = `Unable to publish FAQ: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
   let maintenanceBusy = false, maintenanceVersion = "";
   function maintenanceUnknown(message) {
     maintenanceVersion = "";

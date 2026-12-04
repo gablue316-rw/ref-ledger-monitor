@@ -612,6 +612,11 @@
       #dialogError {
         color: var(--red);
       }
+      #faqForm { max-width: 720px; padding: 20px; }
+      #faqForm label { display: block; margin: 12px 0 4px; }
+      #faqForm input, #faqForm textarea { width: 100%; }
+      #faqForm textarea { resize: vertical; }
+      #faqStatus { overflow-wrap: anywhere; }
       #announcements .announcement-layout {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -658,6 +663,7 @@
         ><button data-page="users"><b>♙</b>Users & sessions</button
         ><button data-page="catalog"><b>▦</b>Sports & roles</button>
         <button data-page="announcements"><b>◫</b>Announcements</button>
+        <button data-page="faq"><b aria-hidden="true">?</b>Ask Ref Ledger FAQ</button>
         <button data-page="logs"><b>≡</b>Ref Ledger logs</button>
         <button data-page="maintenance"><b>⚙</b>Maintenance</button>
       </nav>
@@ -689,6 +695,19 @@
         role="status"
         aria-live="polite"
       ></div>
+      <section class="page" id="faq" hidden>
+        <form class="panel" id="faqForm">
+          <label for="faqQuestion">Question</label>
+          <input id="faqQuestion" name="question" maxlength="200" required />
+          <label for="faqAnswer">Answer</label>
+          <textarea id="faqAnswer" name="answer" rows="6" maxlength="3000" required></textarea>
+          <label for="faqKeywords">Keywords (optional, comma-separated)</label>
+          <input id="faqKeywords" name="keywords" maxlength="1219" />
+          <p>Published entries appear in Ask Ref Ledger. Use general product help and omit personal or account information.</p>
+          <button class="btn primary" id="faqPublish" type="submit">Publish FAQ</button>
+          <p id="faqStatus" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <section class="page" id="announcements" hidden>
         <div class="announcement-layout">
           <div class="panel announcement-list-panel">

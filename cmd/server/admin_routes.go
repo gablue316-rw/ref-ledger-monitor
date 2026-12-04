@@ -39,6 +39,7 @@ func (app *Application) routes() *http.ServeMux {
 	mux.HandleFunc("/api/admin/announcements/atlas/commands", app.requireAuth(app.adminWrite(app.announcementAtlasHandler)))
 	mux.HandleFunc("/api/admin/announcements/atlas/commands/", app.requireAuth(app.adminWrite(app.announcementAtlasHandler)))
 	mux.HandleFunc("/api/admin/announcements/users", app.requireAuth(app.adminAnnouncementUsersSearch))
+	mux.HandleFunc("/api/admin/faq", app.requireAuth(app.adminWrite(app.maintenanceWrite(app.adminFAQCreate))))
 	mux.HandleFunc("/api/admin/roles", app.requireAuth(app.adminRolesHandler))
 	mux.HandleFunc("/api/admin/users/role", app.requireAuth(app.adminWrite(app.maintenanceWrite(app.adminRoleHandler))))
 	mux.HandleFunc("/api/admin/users/password", app.requireAuth(app.adminWrite(app.maintenanceWrite(app.adminPasswordHandler))))
