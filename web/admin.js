@@ -73,6 +73,7 @@
       "Ref Ledger logs",
       "Search, export, and manage Ref Ledger structured logs.",
     ],
+    faq: ["Ask Ref Ledger FAQ", "Manage help articles for the Ref Ledger website and mobile app."],
     announcements: [
       "Announcements",
       "Publish and manage notices for everyone, a user, or one session.",
@@ -96,6 +97,7 @@
     $("subtitle").textContent = names[page][1];
     if (page === "maintenance") loadMaintenance();
     if (page === "announcements") loadAnnouncements();
+    if (page === "faq") loadFAQs();
     if (page === "users" && !userStarted) {
       userStarted = true;
       loadUsers();
@@ -2081,6 +2083,139 @@
       renderRoles();
     }
   };
+  const faqURL = "api/admin/faq";
+  const faqRecordURL = (item) => `${faqURL}/${encodeURIComponent(item.id)}`;
+  let faqListGeneration = 0;
+  let faqEditing = null;
+
+  function faqFields(form) {
+    const question = form.elements.question.value.trim();
+    const answer = form.elements.answer.value.trim();
+    if (!question || !answer) throw Error("Enter a question and answer.");
+    const keywords = form.elements.keywords.value.split(",").map((item) => item.trim()).filter(Boolean);
+    return { question, answer, keywords };
+  }
+
+  function faqIcon(icon, label, handler, className = "") {
+    const button = el("button", icon, `btn ${className}`);
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.onclick = () => handler(button);
+    return button;
+  }
+
+  function renderFAQs(items) {
+    const rows = items.map((item) => {
+      const row = el("tr", "");
+      const actions = el("td", "", "faq-actions");
+      actions.append(
+        faqIcon("✎", `Edit FAQ: ${item.question}`, () => editFAQ(item)),
+        faqIcon("🗑", `Delete FAQ: ${item.question}`, (button) => deleteFAQ(item, button), "faq-delete"),
+      );
+      row.append(el("td", item.question), el("td", item.answer, "faq-answer"),
+        el("td", (item.keywords || []).join(", ")), el("td", item.published ? "Published" : "Draft"), actions);
+      return row;
+    });
+    $("faqRows").replaceChildren(...rows);
+  }
+
+  async function loadFAQs(message = "") {
+    const generation = ++faqListGeneration;
+    const status = $("faqListStatus");
+    status.textContent = message || "Loading FAQs…";
+    try {
+      const items = await request(faqURL);
+      if (generation !== faqListGeneration) return;
+      if (!Array.isArray(items)) throw Error("Invalid FAQ list response.");
+      renderFAQs(items);
+      status.textContent = message || (items.length ? `${items.length} FAQ entries.` : "No FAQs yet.");
+    } catch (error) {
+      if (generation !== faqListGeneration) return;
+      $("faqRows").replaceChildren();
+      status.textContent = `${message ? message + " " : ""}Unable to load FAQs: ${error.message}`;
+    }
+  }
+
+  function editFAQ(item) {
+    faqEditing = item;
+    const form = $("faqEditForm");
+    form.elements.question.value = item.question;
+    form.elements.answer.value = item.answer;
+    form.elements.keywords.value = (item.keywords || []).join(", ");
+    $("faqEditStatus").textContent = "";
+    $("faqEditDialog").showModal();
+  }
+
+  async function changeFAQ(item, method, payload) {
+    const response = await request(faqRecordURL(item), {
+      method,
+      rejectAccepted: true,
+      headers: { "X-Ref-Ledger-Admin": "1", "Content-Type": "application/json", "If-Match": item.version },
+      ...(payload ? { body: JSON.stringify(payload) } : {}),
+    });
+    if (response.id !== item.id) throw Error("The change could not be confirmed.");
+    return response;
+  }
+
+  async function deleteFAQ(item, button) {
+    if (!window.confirm(`Permanently delete this FAQ?
+
+${item.question}`)) return;
+    button.disabled = true;
+    try {
+      await changeFAQ(item, "DELETE");
+      await loadFAQs("FAQ deleted.");
+    } catch (error) {
+      $("faqListStatus").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $("faqRefresh").onclick = () => loadFAQs();
+  $("faqEditCancel").onclick = () => $("faqEditDialog").close();
+  $("faqEditDialog").addEventListener("cancel", (event) => {
+    if ($("faqEditSave").disabled) event.preventDefault();
+  });
+  $("faqEditForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("faqEditSave");
+    if (button.disabled || !faqEditing) return;
+    button.disabled = true;
+    $("faqEditCancel").disabled = true;
+    try {
+      await changeFAQ(faqEditing, "PUT", faqFields(event.currentTarget));
+      $("faqEditDialog").close();
+      await loadFAQs("FAQ updated.");
+    } catch (error) {
+      $("faqEditStatus").textContent = error.message;
+    } finally {
+      $("faqEditCancel").disabled = false;
+      button.disabled = false;
+    }
+  });
+
+  $("faqForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $("faqPublish");
+    const status = $("faqStatus");
+    if (button.disabled) return;
+    button.disabled = true;
+    status.textContent = "Publishing FAQ…";
+    try {
+      const data = await post(faqURL, faqFields(form), undefined, true);
+      if (!data.id) throw Error("Publication could not be confirmed.");
+      form.reset();
+      status.textContent = data.message || "FAQ published.";
+      await loadFAQs();
+    } catch (error) {
+      status.textContent = `Unable to publish FAQ: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
   let maintenanceBusy = false, maintenanceVersion = "";
   function maintenanceUnknown(message) {
     maintenanceVersion = "";

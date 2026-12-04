@@ -191,3 +191,19 @@ is unavailable, the app explicitly reports that limitation; use the
 Monitor website in a browser to export. The share target chosen by the user
 may persist sensitive logs. Verify export and server audit records with
 disposable data before relying on it. Google Play distribution is out of scope.
+
+## Ask Ref Ledger FAQ
+
+The administrator can open **Ask Ref Ledger FAQ** in the Monitor menu and
+publish a question, answer, and optional search keywords in the Add FAQ panel.
+The table lists published and draft entries. Use the pencil to edit or the
+trash icon to delete a row. Reload the table if a record changed since it was
+loaded. The Android app
+loads the same form at its configured Monitor URL after the server deploys.
+
+Monitor writes to `refLedgerFAQ` in its configured `MONGODB_NAME`. Use the
+same database as the corresponding Ref Ledger backend. The Monitor MongoDB
+principal needs `find`, `insert`, `update`, and `remove` on this existing collection. Deployments
+should already have the FAQ collection and text index from the Ask Ref Ledger
+database setup. The administrator must use generic product help in FAQ entries
+because published text can be sent to Groq for summarization.

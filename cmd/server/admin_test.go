@@ -31,7 +31,7 @@ func adminRequest(method, path, body string) *http.Request {
 func TestAdminRoutesRequireAuth(t *testing.T) {
 	app := testApp()
 	mux := app.routes()
-	for _, path := range []string{"/", "/admin", "/admin/", "/admin.js", "/admin/admin.js", "/api/admin/users", "/api/admin/roles", "/api/admin/users/role", "/api/admin/users/password", "/api/admin/users/delete", "/api/admin/users/sessions/cancel", "/api/sports", "/api/sport-active", "/api/sport-inactive", "/api/settings/official-roles", "/api/metrics/last-minute", "/admin/api/admin/users"} {
+	for _, path := range []string{"/", "/admin", "/admin/", "/admin.js", "/admin/admin.js", "/api/admin/users", "/api/admin/faq", "/api/admin/roles", "/api/admin/users/role", "/api/admin/users/password", "/api/admin/users/delete", "/api/admin/users/sessions/cancel", "/api/sports", "/api/sport-active", "/api/sport-inactive", "/api/settings/official-roles", "/api/metrics/last-minute", "/admin/api/admin/users"} {
 		t.Run(path, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))

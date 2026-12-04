@@ -612,6 +612,19 @@
       #dialogError {
         color: var(--red);
       }
+      #faq { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+      #faq .panel { min-width: 0; padding: 20px; }
+      #faqForm label, #faqEditDialog label { display: block; margin: 12px 0 4px; }
+      #faqForm input, #faqForm textarea, #faqEditDialog input, #faqEditDialog textarea { width: 100%; font: inherit; }
+      #faqForm textarea, #faqEditDialog textarea { resize: vertical; }
+      #faq .faq-table-scroll { overflow-x: auto; }
+      #faq table { min-width: 520px; }
+      #faq th, #faq td { overflow-wrap: anywhere; white-space: normal; vertical-align: top; }
+      #faq .faq-answer { white-space: pre-wrap; }
+      #faq .faq-actions { white-space: nowrap; }
+      #faq .faq-actions button { min-width: 40px; min-height: 40px; }
+      #faq .faq-delete { color: #a12637; }
+      @media (max-width: 980px) { #faq { grid-template-columns: minmax(0, 1fr); } }
       #announcements .announcement-layout {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -658,6 +671,7 @@
         ><button data-page="users"><b>♙</b>Users & sessions</button
         ><button data-page="catalog"><b>▦</b>Sports & roles</button>
         <button data-page="announcements"><b>◫</b>Announcements</button>
+        <button data-page="faq"><b aria-hidden="true">?</b>Ask Ref Ledger FAQ</button>
         <button data-page="logs"><b>≡</b>Ref Ledger logs</button>
         <button data-page="maintenance"><b>⚙</b>Maintenance</button>
       </nav>
@@ -689,6 +703,33 @@
         role="status"
         aria-live="polite"
       ></div>
+      <section class="page" id="faq" hidden>
+        <div class="panel">
+          <div class="panelhead">
+            <h2>Published and draft FAQs</h2>
+            <button class="btn" type="button" id="faqRefresh">Refresh</button>
+          </div>
+          <p id="faqListStatus" role="status" aria-live="polite"></p>
+          <div class="faq-table-scroll" tabindex="0" aria-label="FAQ table">
+            <table>
+              <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Keywords</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+              <tbody id="faqRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <form class="panel" id="faqForm">
+          <h2>Add FAQ</h2>
+          <label for="faqQuestion">Question</label>
+          <input id="faqQuestion" name="question" maxlength="200" required />
+          <label for="faqAnswer">Answer</label>
+          <textarea id="faqAnswer" name="answer" rows="6" maxlength="3000" required></textarea>
+          <label for="faqKeywords">Keywords (optional, comma-separated)</label>
+          <input id="faqKeywords" name="keywords" maxlength="1219" />
+          <p>Published entries appear in Ask Ref Ledger. Use general product help and omit personal or account information.</p>
+          <button class="btn primary" id="faqPublish" type="submit">Publish FAQ</button>
+          <p id="faqStatus" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <section class="page" id="announcements" hidden>
         <div class="announcement-layout">
           <div class="panel announcement-list-panel">
@@ -1993,6 +2034,22 @@
               <button class="btn" type="submit">Close</button>
             </form>
           </dialog>
+    <dialog id="faqEditDialog" aria-labelledby="faqEditTitle">
+      <form id="faqEditForm">
+        <h2 id="faqEditTitle">Edit FAQ</h2>
+        <label for="faqEditQuestion">Question</label>
+        <input id="faqEditQuestion" name="question" maxlength="200" required />
+        <label for="faqEditAnswer">Answer</label>
+        <textarea id="faqEditAnswer" name="answer" rows="6" maxlength="3000" required></textarea>
+        <label for="faqEditKeywords">Keywords (optional, comma-separated)</label>
+        <input id="faqEditKeywords" name="keywords" maxlength="1219" />
+        <p id="faqEditStatus" role="status" aria-live="polite"></p>
+        <div class="toolbar">
+          <button class="btn" type="button" id="faqEditCancel">Cancel</button>
+          <button class="btn primary" type="submit" id="faqEditSave">Save changes</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="modal">
       <h2 id="modalTitle"></h2>
       <div id="modalContent"></div>
