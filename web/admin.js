@@ -1349,6 +1349,25 @@
     }
     await submitLogCommand({type: "clear_logs", environment: clearScope.environment, scope: all ? "environment" : "tenant", tenantId, confirmation, cutoff: clearScope.cutoff});
   };
+  async function monitorRelease() {
+    const data = await request("api/about");
+    if (typeof data.version !== "string" || !data.version.trim())
+      throw Error("Invalid version response");
+    return "Version: " + data.version.trim();
+  }
+
+  async function showMobileVersion() {
+    $("shellAbout").hidden = true;
+    const version = $("monitorVersion");
+    version.hidden = false;
+    version.textContent = "Loading version…";
+    try {
+      version.textContent = await monitorRelease();
+    } catch {
+      version.textContent = "Version unavailable";
+    }
+  }
+
   // The About dialog lives outside the Metrics subtree so it is available on
   // every administration page. Resolve it with the shell's document-level $.
   async function openAbout() {
@@ -1363,17 +1382,18 @@
     try {
       dialog.showModal();
       buttons.forEach(button => button.disabled = true);
-      const data = await request("api/about");
-      if (typeof data.version !== "string" || !data.version.trim())
-        throw Error("Invalid version response");
-      status.textContent = "Version: " + data.version.trim();
+      status.textContent = await monitorRelease();
     } catch (error) {
       status.textContent = "Unable to load the version (" + error.message + "). Close and reopen to retry.";
     } finally {
       buttons.forEach(button => button.disabled = false);
     }
   }
-  $("shellAbout").onclick = openAbout;
+  if (window.Capacitor?.getPlatform?.() === "android") {
+    void showMobileVersion();
+  } else {
+    $("shellAbout").onclick = openAbout;
+  }
   $("rl-about-open").onclick = openAbout;
   let users = [],
     offset = 0,
