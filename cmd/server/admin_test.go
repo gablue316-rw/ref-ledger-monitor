@@ -191,6 +191,13 @@ func TestAdminSearchAcrossAccounts(t *testing.T) {
 		id := primitive.NewObjectID()
 		expiresAt := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
 		mt.AddMockResponses(adminSessionMock(mt), cursor(mt.DB.Name()+".users", bson.D{{Key: "_id", Value: id}, {Key: "username", Value: "someone@test.com"}, {Key: "name", Value: "Someone"}, {Key: "tenantId", Value: "other-account"}, {Key: "role", Value: "user"}}), cursor(mt.DB.Name()+".sessions", bson.D{{Key: "username", Value: "someone@test.com"}, {Key: "tenantId", Value: "other-account"}, {Key: "sessionId", Value: "s1"}, {Key: "expiresAt", Value: expiresAt}}))
+		lastSignIn := expiresAt.Add(-time.Hour)
+		lastActive := expiresAt.Add(-time.Minute)
+		mt.AddMockResponses(cursor(mt.DB.Name()+".userActivity", bson.D{
+			{Key: "_id", Value: id},
+			{Key: "lastSignInAt", Value: lastSignIn},
+			{Key: "lastActiveAt", Value: lastActive},
+		}))
 		app := testApp()
 		app.db = mt.DB
 		w := httptest.NewRecorder()
@@ -206,6 +213,10 @@ func TestAdminSearchAcrossAccounts(t *testing.T) {
 		}
 		if len(data.Users) != 1 || data.Users[0].TenantID != "other-account" || data.Users[0].IsCurrentUser || len(data.Users[0].Sessions) != 1 {
 			mt.Fatalf("unexpected response: %s", w.Body.String())
+		}
+		user := data.Users[0]
+		if user.LastSignIn == nil || !user.LastSignIn.Equal(lastSignIn) || user.LastActive == nil || !user.LastActive.Equal(lastActive) {
+			mt.Fatalf("unexpected activity timestamps: %s", w.Body.String())
 		}
 		if session := data.Users[0].Sessions[0]; session.SessionID != "s1" || !session.ExpiresAt.Equal(expiresAt) {
 			mt.Fatalf("unexpected session: %+v", session)

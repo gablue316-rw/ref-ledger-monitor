@@ -1485,6 +1485,12 @@
     }
   };
 
+  function userActivityDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  }
+
   function renderUsers() {
     $("userRows").replaceChildren();
     for (const user of users) {
@@ -1506,6 +1512,8 @@
         [user.name, ""],
         [user.role, ""],
         [user.tenantId, "mono"],
+        [userActivityDate(user.lastSignInAt), ""],
+        [userActivityDate(user.lastActiveAt), ""],
       ])
         tr.append(el("td", value || "—", cls));
       if (user.isCurrentUser)
@@ -1542,7 +1550,7 @@
     if (!users.length) {
       const tr = el("tr", ""),
         td = el("td", "No users to display.");
-      td.colSpan = 6;
+      td.colSpan = 8;
       tr.append(td);
       $("userRows").append(tr);
     }
