@@ -63,10 +63,18 @@ func (s storedSession) clientLabel() string {
 	}
 }
 
+type userActivity struct {
+	UserID     primitive.ObjectID `bson:"_id"`
+	LastSignIn *time.Time         `bson:"lastSignInAt"`
+	LastActive *time.Time         `bson:"lastActiveAt"`
+}
+
 type adminUserView struct {
 	adminUserRecord `bson:",inline"`
 	Sessions        []adminUserSession `json:"sessions"`
 	IsCurrentUser   bool               `json:"isCurrentUser"`
+	LastSignIn      *time.Time         `json:"lastSignInAt,omitempty"`
+	LastActive      *time.Time         `json:"lastActiveAt,omitempty"`
 }
 
 type adminUserAction struct {
@@ -197,14 +205,40 @@ func (app *Application) adminUsersSearch(w http.ResponseWriter, r *http.Request)
 			})
 		}
 	}
+	activityByUser := make(map[primitive.ObjectID]userActivity, len(users))
+	if len(users) > 0 {
+		ids := make([]primitive.ObjectID, 0, len(users))
+		for _, user := range users {
+			ids = append(ids, user.ID)
+		}
+		cursor, err := db.Collection("userActivity").Find(ctx, bson.M{"_id": bson.M{"$in": ids}})
+		if err != nil {
+			adminUsersError(w, http.StatusInternalServerError, "Unable to load user activity.")
+			return
+		}
+		defer cursor.Close(ctx)
+		var activity []userActivity
+		if err := cursor.All(ctx, &activity); err != nil {
+			adminUsersError(w, http.StatusInternalServerError, "Unable to read user activity.")
+			return
+		}
+		for _, entry := range activity {
+			activityByUser[entry.UserID] = entry
+		}
+	}
 	views := make([]adminUserView, 0, len(users))
 	for _, user := range users {
 		sessions := sessionMap[user.TenantID+"\x00"+user.Username]
 		if sessions == nil {
 			sessions = make([]adminUserSession, 0)
 		}
-		views = append(views, adminUserView{adminUserRecord: user, Sessions: sessions,
-			IsCurrentUser: false})
+		activity := activityByUser[user.ID]
+		views = append(views, adminUserView{
+			adminUserRecord: user,
+			Sessions:        sessions,
+			LastSignIn:      activity.LastSignIn,
+			LastActive:      activity.LastActive,
+		})
 	}
 	adminUsersJSON(w, http.StatusOK, map[string]interface{}{
 		"users": views, "hasMore": hasMore, "offset": offset, "pageSize": pageSize,
